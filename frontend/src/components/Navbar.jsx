@@ -1,9 +1,11 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import ProfileIcon from './ProfileIcon';
 import './Navbar.css';
 
 const Navbar = () => {
+  // Navigation after login/logout triggers a fresh authentication check.
+  useLocation();
   const isAuthenticated = !!localStorage.getItem('authToken');
 
   return (
