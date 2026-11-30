@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import axios from 'axios';
 import './Booking.css';
 import api from '../services/api';
+
+const pricePerGuestByLevel = {
+  1: 500,
+  2: 750,
+  3: 1000,
+  4: 1500,
+  5: 2000
+};
+
 const Booking = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -22,9 +30,13 @@ const Booking = () => {
     time: '',
     guestCount: 1,
     tableNumber: '',
-    specialRequests: '',
-    totalAmount: venue?.price_level ? venue.price_level * 1000 : 2000 // Default price calculation
+    specialRequests: ''
   });
+
+  const priceLevel = Number(venue?.price_level);
+  const pricePerGuest = pricePerGuestByLevel[priceLevel] || 750;
+  const guestCount = Math.max(1, Number(bookingData.guestCount) || 1);
+  const totalAmount = pricePerGuest * guestCount;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,6 +50,8 @@ const Booking = () => {
         `/api/users/book`,
         {
           ...bookingData,
+          guestCount,
+          totalAmount,
           venueName: venue.name,
           location: venue.vicinity || venue.location,
           coordinates: venue.coordinates
@@ -54,7 +68,7 @@ const Booking = () => {
         navigate('/payment', { 
           state: { 
             bookingId: response.data.booking._id,
-            amount: bookingData.totalAmount,
+            amount: response.data.booking.totalAmount,
             venueName: venue.name
           }
         });
@@ -118,7 +132,7 @@ const Booking = () => {
             value={bookingData.guestCount}
             onChange={(e) => setBookingData(prev => ({
               ...prev,
-              guestCount: parseInt(e.target.value)
+              guestCount: Math.max(1, Number(e.target.value) || 1)
             }))}
           />
         </div>
@@ -139,8 +153,9 @@ const Booking = () => {
           <h3>Booking Summary</h3>
           <p>Venue: {venue.name}</p>
           <p>Location: {venue.vicinity || venue.location}</p>
-          <p>Price Level: {'₹'.repeat(venue.price_level || 1)}</p>
-          <p className="total-amount">Total Amount: ₹{bookingData.totalAmount}</p>
+          <p>Rate: ₹{pricePerGuest.toLocaleString('en-IN')} per guest</p>
+          <p>Guests: {guestCount}</p>
+          <p className="total-amount">Total Amount: ₹{totalAmount.toLocaleString('en-IN')}</p>
         </div>
 
         <button type="submit" className="submit-button">

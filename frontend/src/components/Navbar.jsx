@@ -23,6 +23,7 @@ const Navbar = () => {
             <Link to="/home">Home</Link>
             <Link to="/explore">Explore</Link>
             <Link to="/find-venue">Find Venues</Link>
+            <Link to="/location-sharing">Share Location</Link>
             <Link to="/my-bookings">My Bookings</Link>
             <ProfileIcon />
           </>

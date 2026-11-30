@@ -64,7 +64,12 @@ const FindVenue = () => {
 
       setSuggestions(response.data.suggestions);
     } catch (error) {
-      setError('Failed to fetch venues. Please try again.');
+      const message = error.response?.data?.message;
+      setError(
+        error.response?.status === 503
+          ? 'Venue search is not configured. Add a valid GEOAPIFY_API_KEY to backend/config/config.env and restart the backend.'
+          : message || 'Failed to fetch venues. Please try again.'
+      );
       console.error('Error:', error);
     } finally {
       setLoading(false);
@@ -72,9 +77,13 @@ const FindVenue = () => {
   };
 
   const handleBookVenue = (venue) => {
+    const readCoordinate = (value) => (
+      typeof value === 'function' ? value() : value
+    );
+
     const coordinates = {
-      lat: venue.geometry?.location?.lat?.() || venue.geometry?.location?.lat || 0,
-      lng: venue.geometry?.location?.lng?.() || venue.geometry?.location?.lng || 0
+      lat: readCoordinate(venue.geometry?.location?.lat) || 0,
+      lng: readCoordinate(venue.geometry?.location?.lng) || 0
     };
 
     const safeVenue = {
@@ -96,58 +105,33 @@ const FindVenue = () => {
     setIsLocating(true);
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
+        (position) => {
           const { latitude, longitude } = position.coords;
-          
-          try {
-            // Use Google's Geocoding API instead of GoMaps
-            const response = await fetch(
-              `https://maps.gomaps.pro/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${"AIzaSyE3D3KsBQ3rigY87df-KmliSzorSJ2YKyN"}`
-              
-                
-              
-  
-            );
-            const data = await response.json();
-            
-            if (data.status === "OK" && data.results[0]) {
-              // Filter for more accurate address components
-              const addressComponents = data.results[0].address_components;
-              const formattedAddress = data.results[0].formatted_address;
-              
-              // Log for debugging
-              console.log('Current coordinates:', { latitude, longitude });
-              console.log('Geocoding response:', data.results[0]);
-
-              setCurrentLocation({
-                coordinates: `${latitude},${longitude}`,
-                address: formattedAddress
-              });
-              setLocation1(`${latitude},${longitude}`);
-              setMapCenter({ lat: latitude, lng: longitude });
-            } else {
-              throw new Error('Failed to get address from coordinates');
-            }
-          } catch (error) {
-            console.error('Geocoding error:', error);
-            // Fallback to just coordinates
-            setLocation1(`${latitude},${longitude}`);
-            setCurrentLocation({
-              coordinates: `${latitude},${longitude}`,
-              address: `Lat: ${latitude}, Lng: ${longitude}`
-            });
-          }
+          setError(null);
+          setLocation1(`${latitude},${longitude}`);
+          setCurrentLocation({
+            coordinates: `${latitude},${longitude}`,
+            address: `Lat: ${latitude}, Lng: ${longitude}`
+          });
+          setMapCenter({ lat: latitude, lng: longitude });
           setIsLocating(false);
         },
-        (error) => {
-          console.error('Geolocation error:', error);
-          setError('Unable to fetch your location. Please enter manually.');
+        (geolocationError) => {
+          console.error('Geolocation error:', geolocationError);
+          const message = geolocationError.code === geolocationError.PERMISSION_DENIED
+            ? 'Location permission is blocked. Click the location icon beside the address bar, allow access, then select “My Location”; or enter coordinates manually.'
+            : geolocationError.code === geolocationError.TIMEOUT
+              ? 'Location lookup timed out. Check that Windows Location Services and Wi-Fi are enabled, then try “My Location” again; or enter coordinates manually.'
+              : 'Your current location could not be determined. Check Windows Location Services and Wi-Fi, then try again; or enter coordinates manually.';
+          setError(message);
           setIsLocating(false);
         },
         {
-          enableHighAccuracy: true,
-          timeout: 10000, // Increased timeout
-          maximumAge: 0,
+          // Desktop browsers typically use Wi-Fi/IP positioning rather than GPS.
+          // Allowing cached, lower-accuracy data makes this work on more devices.
+          enableHighAccuracy: false,
+          timeout: 20000,
+          maximumAge: 5 * 60 * 1000,
         }
       );
     } else {

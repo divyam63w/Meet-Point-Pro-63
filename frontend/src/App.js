@@ -18,6 +18,7 @@ import GetBookings from './components/GetBookings'; // Add this import
 import { AppProvider } from './context/AppContext';
 import LandingPage from './components/LandingPage';
 import LocationSharing from './components/LocationSharing';
+import ComingSoon from './components/ComingSoon';
 
 const App = () => {
   return (
@@ -75,7 +76,10 @@ const App = () => {
             </PrivateRoute>
           } 
         />
-        <Route path="/location-sharing" element={<LocationSharing />} />
+        <Route path="/location-sharing" element={<PrivateRoute><LocationSharing /></PrivateRoute>} />
+        <Route path="/explore" element={<PrivateRoute><ComingSoon feature="Explore People" /></PrivateRoute>} />
+        <Route path="/groups" element={<PrivateRoute><ComingSoon feature="Group Meetups" /></PrivateRoute>} />
+        <Route path="/events" element={<PrivateRoute><ComingSoon feature="Family Events" /></PrivateRoute>} />
         <Route path="*" element={<h1>404: Page Not Found</h1>} />
       </Routes>
     </Router>

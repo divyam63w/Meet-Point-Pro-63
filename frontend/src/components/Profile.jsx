@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import './Profile.css';
-import api from './api';
+import api from '../services/api';
 
 const Profile = () => {
   const [userData, setUserData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
   const [personalDetails, setPersonalDetails] = useState({
     occupation: '',
     education: '',
@@ -41,16 +42,7 @@ const Profile = () => {
 
   const handlePersonalDetailsUpdate = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      await axios.put(
-        `/api/users/update-personal-details`,
-        personalDetails,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        }
-      );
+      await api.put('/api/users/update-personal-details', personalDetails);
 
       // Update local state
       setUserData(prev => ({
@@ -66,6 +58,41 @@ const Profile = () => {
     }
   };
 
+  const handleAvatarUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('Please choose an image file.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError('Please choose an image smaller than 5 MB.');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('avatar', file);
+    setAvatarError('');
+    setIsUploadingAvatar(true);
+
+    try {
+      const response = await api.post('/api/users/upload-avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      setUserData((previous) => ({
+        ...previous,
+        avatar: response.data.avatar
+      }));
+    } catch (error) {
+      setAvatarError(error.response?.data?.message || 'Unable to update your profile picture.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
   if (isLoading) {
     return <div className="loading">Loading...</div>;
   }
@@ -73,9 +100,25 @@ const Profile = () => {
   return (
     <div className="profile-container">
       <div className="profile-header">
-        <div className="profile-avatar">
-          <img src={userData?.avatar?.url || '/default-avatar.png'} alt="Profile" />
+        <div className="avatar-upload">
+          <div className="profile-avatar">
+            {userData?.avatar?.url ? (
+              <img src={userData.avatar.url} alt={`${userData.username}'s profile`} />
+            ) : (
+              <span aria-hidden="true">{userData?.username?.trim()?.[0]?.toUpperCase() || 'U'}</span>
+            )}
+          </div>
+          <label className={`avatar-upload-button ${isUploadingAvatar ? 'is-uploading' : ''}`}>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleAvatarUpload}
+              disabled={isUploadingAvatar}
+            />
+            {isUploadingAvatar ? 'Uploading…' : 'Update photo'}
+          </label>
         </div>
+        {avatarError && <p className="avatar-error" role="alert">{avatarError}</p>}
         <h1>{userData?.username}</h1>
         <p className="email">{userData?.email}</p>
       </div>

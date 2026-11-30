@@ -1,12 +1,5 @@
-import Stripe from 'stripe';
 import Booking from '../models/bookingModel.js';
-import dotenv from 'dotenv';
 import asyncHandler from 'express-async-handler';
-
-dotenv.config();
-
-// Initialize Stripe with your secret key
-const stripe = new Stripe('sk_test_51RAcrtITbk4wZ4pzy1ClslzaaUPiac2HqSXMEzCqM1mpyZjdK17Z8I8XXnTcqwNVyhZs6ucmgxsGKeSqoDy2VCMs00UPjxdwuX');
 
 export const createBooking = asyncHandler(async (req, res) => {
   try {
@@ -70,7 +63,7 @@ export const updateBookingStatus = asyncHandler(async (req, res) => {
   try {
     const { status } = req.body;
     const booking = await Booking.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user.userId },
+      { _id: req.params.id, userId: req.user._id },
       { status },
       { new: true }
     );

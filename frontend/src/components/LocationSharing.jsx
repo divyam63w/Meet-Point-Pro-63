@@ -27,13 +27,13 @@ const LocationSharing = () => {
         }
 
         // Fetch shared locations periodically
-        const interval = setInterval(fetchSharedLocations, config.updateInterval);
+        const interval = setInterval(fetchSharedLocations, config.locationPollingInterval);
         return () => clearInterval(interval);
     }, []);
 
     const updateLocation = async (latitude, longitude) => {
         try {
-            await api.put(config.api.endpoints.location + '/update', {
+            await api.put('/api/location/update', {
                 latitude,
                 longitude
             });
@@ -44,10 +44,7 @@ const LocationSharing = () => {
 
     const handleShareLocation = async () => {
         try {
-            await axios.post(`${config.apiBaseUrl}/api/location/share`,
-                { targetUserId },
-                { headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` }}
-            );
+            await api.post('/api/location/share', { targetUserId });
             alert('Location shared successfully!');
         } catch (error) {
             console.error('Error sharing location:', error);
@@ -56,13 +53,7 @@ const LocationSharing = () => {
 
     const fetchSharedLocations = async () => {
         try {
-            const { data } = await axios.get(`${config.apiBaseUrl}/api/location/shared`,
-                { 
-                    headers: { 
-                        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
-                    }
-                }
-            );
+            const { data } = await api.get('/api/location/shared');
             setSharedLocations(data.locations);
         } catch (error) {
             console.error('Error fetching shared locations:', error);
@@ -71,9 +62,7 @@ const LocationSharing = () => {
 
     const calculateMidpoint = async (userId) => {
         try {
-            const { data } = await axios.get(`${config.apiBaseUrl}/api/location/midpoint/${userId}`,
-                { headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` }}
-            );
+            const { data } = await api.get(`/api/location/midpoint/${userId}`);
             setMidpoint(data.midpoint);
         } catch (error) {
             console.error('Error calculating midpoint:', error);
@@ -100,7 +89,7 @@ const LocationSharing = () => {
                 )}
             </div>
 
-            <LoadScript googleMapsApiKey={config.googleMaps.apiKey}>
+            {config.googleMaps.apiKey ? <LoadScript googleMapsApiKey={config.googleMaps.apiKey}>
                 <GoogleMap
                     center={currentLocation || { lat: 0, lng: 0 }}
                     zoom={config.googleMaps.defaultZoom}
@@ -137,7 +126,7 @@ const LocationSharing = () => {
                         />
                     )}
                 </GoogleMap>
-            </LoadScript>
+            </LoadScript> : <p>Add REACT_APP_GOOGLE_MAPS_API_KEY to enable the map preview.</p>}
         </div>
     );
 };

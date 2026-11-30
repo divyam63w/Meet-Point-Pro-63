@@ -1,60 +1,69 @@
 import React, { useState } from "react";
 import "./Payment.css";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import api from "../services/api";
 
 const Payment = () => {
-    const [amount, setAmount] = useState("");
-    const [currency, setCurrency] = useState("usd");
-    const [paymentMode, setPaymentMode] = useState("card");
+    const [currency, setCurrency] = useState("inr");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState("");
 
-    // ✅ Hook is called here, at the top level
     const location = useLocation();
     const { bookingId, amount: bookingAmount, venueName } = location.state || {};
+    const amount = Number(bookingAmount);
+
+    if (!bookingId || !Number.isFinite(amount) || amount <= 0) {
+        return <Navigate to="/my-bookings" replace />;
+    }
 
     const handlePayNow = async () => {
-        console.log(process.env.REACT_APP_API_URL);
+        setError("");
+        setIsSubmitting(true);
         try {
+            const appUrl = window.location.origin;
             const response = await api.post(
                 "/api/payment/create-checkout-session",
                 {
-                    amount: parseInt(amount || bookingAmount), // fallback to bookingAmount
-                    currency: currency,
-                    paymentMode: paymentMode,
-                    bookingId: bookingId,
-                    successUrl: `${process.env.REACT_APP_API_URL}/payment-success`,
-                    cancelUrl: `${process.env.REACT_APP_API_URL}/payment-cancel`,
+                    currency,
+                    paymentMode: "card",
+                    bookingId,
+                    successUrl: `${appUrl}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+                    cancelUrl: `${appUrl}/payment-cancel`,
                 },
                 {
                     headers: { "Content-Type": "application/json" },
                 }
             );
 
-            const { url } = response.data;
+            const { url, sessionId } = response.data;
             if (!url) throw new Error("Failed to create Checkout session");
+
+            localStorage.setItem('pendingPaymentSessionId', sessionId);
 
             // Redirect to Stripe Checkout
             window.location.href = url;
         } catch (error) {
             console.error("Error creating Checkout session:", error);
-            alert(error.response?.data?.message || error.message);
+            setError(error.response?.data?.message || error.message);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
     return (
-        <div>
+        <main className="payment-container">
             <h1>Complete Your Payment</h1>
-            <form>
+            <p className="payment-venue">{venueName}</p>
+            <form onSubmit={(event) => { event.preventDefault(); handlePayNow(); }}>
                 <label>
-                    Amount:
+                    Amount to pay:
                     <input
                         type="number"
                         value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        placeholder="Enter amount"
-                        required
+                        readOnly
                     />
                 </label>
+                <p className="payment-note">This amount comes directly from your booking.</p>
                 <br />
                 <label>
                     Currency:
@@ -65,20 +74,12 @@ const Payment = () => {
                         {/* Add more currencies as needed */}
                     </select>
                 </label>
-                <br />
-                <label>
-                    Payment Mode:
-                    <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
-                        <option value="card">Card</option>
-                        {/* Add more payment modes if needed */}
-                    </select>
-                </label>
-                <br />
-                <button type="button" onClick={handlePayNow}>
-                    Pay Now
+                {error && <p className="payment-error" role="alert">{error}</p>}
+                <button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Opening secure checkout…" : `Pay ₹${amount.toLocaleString('en-IN')}`}
                 </button>
             </form>
-        </div>
+        </main>
     );
 };
 

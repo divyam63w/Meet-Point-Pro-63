@@ -9,10 +9,6 @@ export const protect = asyncHandler(async (req, res, next) => {
         // console.log("Headers:", req.headers);
         // console.log(req.headers)
         const token = req.headers.authorization?.replace('Bearer ', '');
-        console.log('Received token:', token);
-        
-        // Debug logging
-
         if (!token) {
             return res.status(401).json({
                 success: false,
@@ -22,8 +18,6 @@ export const protect = asyncHandler(async (req, res, next) => {
 
         // Verify token
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        console.log('Decoded token:', decoded);
-
         // Get user
         const user = await User.findById(decoded.userId);
         if (!user) {

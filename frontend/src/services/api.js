@@ -23,7 +23,7 @@ const API_BASE_URL = `/api/users`; // Backend base URL
 // Function to call the /getsuggestions route
 export const getSuggestions = async (data) => {
   try {
-    const response = await axios.post(`${API_BASE_URL}/getsuggestions`, data);
+    const response = await api.post(`${API_BASE_URL}/getsuggestions`, data);
     return response.data; // Return the response data (midpoint and suggestions)
   } catch (error) {
     console.error("Error fetching suggestions:", error.message);
@@ -34,7 +34,7 @@ export const getSuggestions = async (data) => {
 // Create a new booking
 export const createBooking = async (data) => {
   try {
-    const response = await axios.post(`${API_BASE_URL}/book`, data);
+    const response = await api.post(`${API_BASE_URL}/book`, data);
     return response.data;
   } catch (error) {
     console.error("Error creating booking:", error.message);
@@ -45,7 +45,7 @@ export const createBooking = async (data) => {
 // Create a payment for a booking
 export const createPayment = async (data) => {
   try {
-    const response = await axios.post(`${API_BASE_URL}/create-payment`, data);
+    const response = await api.post('/api/payment/create-checkout-session', data);
     return response.data;
   } catch (error) {
     console.error("Error creating payment:", error.message);

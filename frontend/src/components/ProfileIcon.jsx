@@ -7,7 +7,8 @@ const ProfileIcon = () => {
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   
-  const username = localStorage.getItem('username') || 'U';
+  const username = localStorage.getItem('username') || 'User';
+  const initial = username.trim().match(/[A-Za-z]/)?.[0]?.toUpperCase() || 'U';
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -32,26 +33,36 @@ const ProfileIcon = () => {
 
   return (
     <div className="profile-icon-wrapper" ref={dropdownRef}>
-      <div 
+      <button
+        type="button"
         className="profile-icon"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="Open profile menu"
+        aria-expanded={isOpen}
       >
-        <span>{username[0].toUpperCase()}</span>
-      </div>
+        <span>{initial}</span>
+      </button>
 
       {isOpen && (
         <div className="profile-dropdown">
+          <div className="profile-dropdown-header">
+            <span className="profile-dropdown-avatar">{initial}</span>
+            <span>
+              <strong>{username}</strong>
+              <small>Account menu</small>
+            </span>
+          </div>
           <div className="dropdown-item" onClick={navigateToProfile}>
-            <i className="fas fa-user"></i>
+            <span className="dropdown-icon" aria-hidden="true">👤</span>
             My Profile
           </div>
           <Link to="/my-bookings" className="dropdown-item">
-            <i className="fas fa-calendar"></i>
+            <span className="dropdown-icon" aria-hidden="true">📅</span>
             My Bookings
           </Link>
           <div className="dropdown-divider"></div>
           <button onClick={handleLogout} className="dropdown-item logout">
-            <i className="fas fa-sign-out-alt"></i>
+            <span className="dropdown-icon" aria-hidden="true">↪</span>
             Logout
           </button>
         </div>

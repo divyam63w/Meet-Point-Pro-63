@@ -43,6 +43,20 @@ const bookingSchema = new mongoose.Schema({
     type: String,
     enum: ['pending', 'confirmed', 'cancelled'],
     default: 'pending'
+  },
+  stripeSessionId: {
+    type: String,
+    unique: true,
+    sparse: true
+  },
+  stripePaymentIntentId: {
+    type: String
+  },
+  paymentCurrency: {
+    type: String
+  },
+  paidAt: {
+    type: Date
   }
 }, {
   timestamps: true

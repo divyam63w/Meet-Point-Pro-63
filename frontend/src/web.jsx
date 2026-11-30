@@ -18,8 +18,8 @@ const MainPage = () => {
         <Link to="/contact">
           <button className="btn btn-contact">Contact</button>
         </Link>
-        <Link to="/dashboard">
-          <button className="btn btn-dashboard">Dashboard</button>
+        <Link to="/find-venue">
+          <button className="btn btn-dashboard">Find Venues</button>
         </Link>
       </div>
 

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import api from './services/api';
 
 const SignUp = () => {
   const navigate = useNavigate();
@@ -29,23 +30,17 @@ const SignUp = () => {
     }
 
     try {
-      const response = await fetch('/api/users/signup', {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const response = await api.post('/api/users/signup', {
           username: formData.username,
           email: formData.email,
           password: formData.password,
           age: parseInt(formData.age),
           gender: formData.gender,
-        }),
       });
 
-      const data = await response.json();
+      const data = response.data;
 
-      if (!response.ok) {
+      if (!data.success) {
         throw new Error(data.message || "Registration failed");
       }
 

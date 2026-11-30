@@ -20,7 +20,7 @@ const handleSubmit = async (e) => {
   try {
     
     const response = await api.post(
-  "api/users/login", // Ensure this matches your backend route
+  "/api/users/login",
   credentials, // Axios automatically JSON-stringifies objects
   {
     headers: {
@@ -30,9 +30,7 @@ const handleSubmit = async (e) => {
 );
 
 
-    const data = await response.data;
-    console.log("Login response:", data);
-    console.log(data)
+    const data = response.data;
     if (!data.success) {
       // Show backend error message if available
       throw new Error(data.message || "Login failed");
@@ -45,7 +43,8 @@ const handleSubmit = async (e) => {
 
     // Store token and user data
     localStorage.setItem("authToken", data.token);
-    localStorage.setItem("userId", data._id); // Changed from data.user.id to data._id
+    localStorage.setItem("userId", data.user._id);
+    localStorage.setItem("username", data.user.username);
 
     // Show success message
     setMessage("Login successful!");
@@ -96,7 +95,7 @@ const handleSubmit = async (e) => {
           </button>
 
           <p className="signup-link">
-            Don't have an account? <Link to="/signin">Sign up</Link>
+            Don't have an account? <Link to="/signup">Sign up</Link>
           </p>
         </form>
         {message && (

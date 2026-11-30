@@ -24,13 +24,6 @@ import { v2 as cloudinary } from 'cloudinary';
 
 dotenv.config({ path: './config/config.env' });
 
-// Configure Cloudinary
-cloudinary.config({
-  cloud_name: 'dlwjqpagt',
-  api_key: '565231318985129',
-  api_secret: 'C6O3NaL9aI4F13yrrUqLQF08DdM'
-});
-
 // Configure Multer
 const storage = multer.memoryStorage();
 const upload = multer({ 
@@ -70,7 +63,7 @@ router.put("/update-personal-details", protect, updatePersonalDetails);
 // Avatar upload route
 router.post('/upload-avatar', protect, upload.single('avatar'), async (req, res) => {
   try {
-    if (!req.user || !req.user.userId) {
+    if (!req.user || !req.user._id) {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
@@ -78,11 +71,19 @@ router.post('/upload-avatar', protect, upload.single('avatar'), async (req, res)
       return res.status(400).json({ message: 'No file uploaded' });
     }
 
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      return res.status(503).json({ message: 'Avatar uploads are not configured' });
+    }
+
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET
+    });
+
     // Convert buffer to base64
     const b64 = Buffer.from(req.file.buffer).toString('base64');
     const dataURI = `data:${req.file.mimetype};base64,${b64}`;
-
-    console.log('Attempting to upload to Cloudinary...'); // Debug log
 
     const result = await cloudinary.uploader.upload(dataURI, {
       folder: 'avatars',
@@ -92,11 +93,9 @@ router.post('/upload-avatar', protect, upload.single('avatar'), async (req, res)
       ]
     });
 
-    console.log('Cloudinary upload successful:', result); // Debug log
-
     // Update user in database
     const user = await User.findByIdAndUpdate(
-      req.user.userId,
+      req.user._id,
       {
         avatar: {
           public_id: result.public_id,

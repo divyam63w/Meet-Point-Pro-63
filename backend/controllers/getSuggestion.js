@@ -1,68 +1,81 @@
-import axios from "axios";
-import asyncHandler from "../utils/asyncHandler.js";
-import dotenv from "dotenv";
-dotenv.config({path: './config/config.env'});
+import axios from 'axios';
+import asyncHandler from '../utils/asyncHandler.js';
 
-// GoMaps API Key (add this to your .env file)
-const GOMAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY;
-console.log(GOMAPS_API_KEY);
-// Function to calculate the midpoint between two locations
-const calculateMidpoint = (location1, location2) => {
-    const lat = (location1.lat + location2.lat) / 2;
-    const lng = (location1.lng + location2.lng) / 2;
-    return { lat, lng };
+const categoryByVenueType = {
+  restaurant: 'catering.restaurant',
+  cafe: 'catering.cafe',
+  bar: 'catering.bar',
+  park: 'leisure.park',
+  movie_theater: 'entertainment.culture.cinema',
+  museum: 'entertainment.museum'
 };
 
-// Controller to fetch location-based suggestions
+const calculateMidpoint = (location1, location2) => ({
+  lat: (location1.lat + location2.lat) / 2,
+  lng: (location1.lng + location2.lng) / 2
+});
+
+// Fetch nearby venues around the calculated midpoint using Geoapify Places.
 export const getSuggestions = asyncHandler(async (req, res) => {
-    const { location1, location2, type, radius = 5000 } = req.body;
+  const { location1, location2, type, radius = 5000 } = req.body;
 
-    // Validate input
-    if (!location1 || !location2 || !type) {
-        return res.status(400).json({ message: "Please provide both locations and a venue type" });
-    }
+  if (!location1 || !location2 || !type) {
+    return res.status(400).json({ message: 'Please provide both locations and a venue type' });
+  }
 
-    // Calculate the midpoint between the two locations
-    const midpoint = calculateMidpoint(location1, location2);
+  if (!Number.isFinite(location1.lat) || !Number.isFinite(location1.lng) ||
+      !Number.isFinite(location2.lat) || !Number.isFinite(location2.lng)) {
+    return res.status(400).json({ message: 'Locations must contain numeric latitude and longitude values' });
+  }
 
-    // Construct the API URL
-    const url = `https://maps.gomaps.pro/maps/api/place/nearbysearch/json?location=${midpoint.lat},${midpoint.lng}&radius=${radius}&type=${type}&language=en&key=${GOMAPS_API_KEY}`;
-    console.log("Request URL:", url);
+  const category = categoryByVenueType[type];
+  if (!category) {
+    return res.status(400).json({ message: 'Unsupported venue type' });
+  }
 
-    try {
-        // Make the API request
-        const response = await axios.get(url);
-        console.log("API Response:", response.data);
+  const apiKey = process.env.GEOAPIFY_API_KEY;
+  const apiBaseUrl = process.env.GEOAPIFY_API_BASE_URL || 'https://api.geoapify.com';
+  if (!apiKey) {
+    return res.status(503).json({ message: 'Venue search is not configured' });
+  }
 
-        // Check if the API response indicates success
-        if (response.data.status !== "OK") {
-            console.error("API Error Details:", response.data);
-            return res.status(500).json({
-                message: "Error fetching data from GoMaps API",
-                details: response.data,
-            });
-        }
+  const midpoint = calculateMidpoint(location1, location2);
 
-        // Filter and format the results
-        const suggestions = response.data.results.map((place) => ({
-            name: place.name,
-            address: place.vicinity,
-            rating: place.rating || "No rating",
-            location: place.geometry.location,
-            types: place.types,
-        }));
+  try {
+    const response = await axios.get(`${apiBaseUrl}/v2/places`, {
+      params: {
+        categories: category,
+        filter: `circle:${midpoint.lng},${midpoint.lat},${radius}`,
+        bias: `proximity:${midpoint.lng},${midpoint.lat}`,
+        limit: 20,
+        apiKey
+      }
+    });
 
-        // Send the response
-        res.status(200).json({
-            midpoint,
-            suggestions,
-        });
-    } catch (error) {
-        // Log and handle errors
-        console.error("Error fetching suggestions:", error.message);
-        res.status(500).json({
-            message: "Failed to fetch suggestions from GoMaps API",
-            error: error.message,
-        });
-    }
+    const suggestions = (response.data.features || []).map((feature) => {
+      const properties = feature.properties || {};
+      const [lng, lat] = feature.geometry?.coordinates || [];
+
+      return {
+        name: properties.name || properties.address_line1 || 'Unnamed venue',
+        vicinity: properties.formatted || properties.address_line2 || 'Address not available',
+        formatted_address: properties.formatted,
+        place_id: properties.place_id || properties.datasource?.raw?.id,
+        geometry: { location: { lat, lng } },
+        types: properties.categories || [],
+        rating: properties.rating,
+        user_ratings_total: properties.user_ratings_total,
+        price_level: properties.price_level
+      };
+    });
+
+    res.status(200).json({ midpoint, suggestions });
+  } catch (error) {
+    const providerMessage = error.response?.data?.message || error.message;
+    console.error('Venue search failed:', providerMessage);
+    res.status(502).json({
+      message: 'Failed to fetch venue suggestions',
+      details: providerMessage
+    });
+  }
 });

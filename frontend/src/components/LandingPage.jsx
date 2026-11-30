@@ -75,7 +75,7 @@ const LandingPage = () => {
       <footer className="landing-footer">
         <div className="get-started">
           <h2>Ready to Find Your Perfect Meeting Point?</h2>
-          <Link to="/signin" className="cta-button signup">Get Started</Link>
+          <Link to="/signup" className="cta-button signup">Get Started</Link>
         </div>
       </footer>
     </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import './UserSearch.css';
 
 const UserSearch = ({ onUserSelect }) => {
@@ -17,21 +17,13 @@ const UserSearch = ({ onUserSelect }) => {
 
         try {
             setLoading(true);
-            const token = localStorage.getItem('authToken'); // Changed from 'token' to 'authToken'
-            
-            if (!token) {
+            if (!localStorage.getItem('authToken')) {
                 throw new Error('No authentication token found');
             }
 
-            const { data } = await axios.get(
-                `/api/users/search?query=${value}`,
-                {
-                    headers: { 
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    }
-                }
-            );
+            const { data } = await api.get('/api/users/search', {
+                params: { query: value }
+            });
 
             if (data.success) {
                 setSearchResults(data.users);
