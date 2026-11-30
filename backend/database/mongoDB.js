@@ -27,7 +27,7 @@ export const connectDB = async () => {
         console.log('1. Whitelist your current IP address');
         console.log('2. Verify database username and password');
         console.log('3. Ensure cluster is running');
-        process.exit(1);
+        throw error;
     }
 };
 
